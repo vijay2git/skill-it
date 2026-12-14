@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-import { Navigation } from "@/components/layout/Navigation";
+import { useEffect } from "react";
+import Lenis from "lenis";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useChapterObserver } from "@/hooks/useChapterObserver";
 import { Chapter01Archive } from "@/components/cinematic/Chapter01Archive";
 import { Chapter02RawRepository } from "@/components/cinematic/Chapter02RawRepository";
 import { Chapter03Intelligence } from "@/components/cinematic/Chapter03Intelligence";
@@ -9,7 +11,7 @@ import { Chapter04Transformation } from "@/components/cinematic/Chapter04Transfo
 import { Chapter05Validation } from "@/components/cinematic/Chapter05Validation";
 import { Chapter06Result } from "@/components/cinematic/Chapter06Result";
 import { Chapter07EnterArchive } from "@/components/cinematic/Chapter07EnterArchive";
-import { useScrollObserver } from "@/hooks/useScrollObserver";
+import { Navigation } from "@/components/layout/Navigation";
 
 const chapterIds = [
   "archive",
@@ -22,50 +24,41 @@ const chapterIds = [
 ];
 
 export default function Home() {
-  const [activeChapter, setActiveChapter] = useState(0);
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const chapterRefs = useRef<Map<string, HTMLElement>>(new Map());
-
-  const registerChapterRef = useCallback((id: string, element: HTMLElement | null) => {
-    if (element) {
-      chapterRefs.current.set(id, element);
-    } else {
-      chapterRefs.current.delete(id);
-    }
-  }, []);
+  const reducedMotion = useReducedMotion();
+  const { activeChapter, registerChapterRef } = useChapterObserver(chapterIds);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const index = chapterIds.indexOf(entry.target.id);
-            if (index !== -1) {
-              setActiveChapter(index);
-            }
-          }
-        });
-      },
-      {
-        rootMargin: "-20% 0px -60% 0px",
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
-      }
-    );
+    if (reducedMotion) return;
 
-    chapterRefs.current.forEach((element) => {
-      observer.observe(element);
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.01 - Math.pow(2, -10 * t)),
+      orientation: "vertical",
+      gestureOrientation: "vertical",
+      smoothWheel: true,
+      touchMultiplier: 2,
     });
 
-    observerRef.current = observer;
+    function raf(time: number) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+
+    requestAnimationFrame(raf);
+
+    // Sync Lenis with ScrollTrigger
+    lenis.on("scroll", (e) => {
+      // GSAP ScrollTrigger can use this for custom scroller sync
+    });
 
     return () => {
-      observer.disconnect();
+      lenis.destroy();
     };
-  }, []);
+  }, [reducedMotion]);
 
   return (
-    <div className="relative min-h-screen bg-obsidian">
-      <Navigation />
+    <div className="relative min-h-screen bg-obsidian text-parchment">
+      <Navigation activeChapter={activeChapter} chapterIds={chapterIds} />
 
       <main className="relative pt-16 md:pt-20" id="main-content">
         <Chapter01Archive registerRef={(el) => registerChapterRef("archive", el)} />

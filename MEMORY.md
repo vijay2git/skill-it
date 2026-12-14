@@ -1,0 +1,1 @@
+- [data-chapter-id attributes in cinematic chapters](src/components/cinematic/Chapter01Archive.tsx-through-Chapter07EnterArchive.tsx) — all 7 chapters now have data-chapter-id attributes (archive, raw-repository, intelligence, transformation, validation, result, enter-archive) for chapter tracking via useChapterObserver hook

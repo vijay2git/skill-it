@@ -62,6 +62,7 @@ export function Chapter05Validation({ registerRef }: { registerRef?: (el: HTMLEl
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="validation"
       id="validation"
       className="relative min-h-screen flex items-center overflow-hidden"
       aria-labelledby="validation-heading"

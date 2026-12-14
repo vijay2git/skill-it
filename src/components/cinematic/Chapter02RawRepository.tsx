@@ -24,6 +24,7 @@ export function Chapter02RawRepository({ registerRef }: { registerRef?: (el: HTM
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="raw-repository"
       id="raw-repository"
       className="relative min-h-screen flex items-center overflow-hidden"
       aria-labelledby="raw-repository-heading"

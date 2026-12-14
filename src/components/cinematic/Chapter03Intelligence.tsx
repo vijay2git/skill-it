@@ -22,6 +22,7 @@ export function Chapter03Intelligence({ registerRef }: { registerRef?: (el: HTML
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="intelligence"
       id="intelligence"
       className="relative min-h-screen flex items-center overflow-hidden"
       aria-labelledby="intelligence-heading"

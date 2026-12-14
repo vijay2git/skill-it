@@ -14,14 +14,23 @@ const chapters = [
   { id: "enter-archive", label: "07 ENTER" },
 ];
 
-export function Navigation() {
-  const [activeChapter, setActiveChapter] = useState(0);
+interface NavigationProps {
+  activeChapter?: string;
+  chapterIds?: string[];
+}
+
+export function Navigation({ activeChapter: externalActiveChapter, chapterIds }: NavigationProps) {
+  const [internalActiveChapter, setInternalActiveChapter] = useState(0);
   const { scrollY, scrollDirection } = useScrollPosition();
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     setIsScrolled(scrollY > 100);
   }, [scrollY]);
+
+  const activeIndex = externalActiveChapter && chapterIds
+    ? chapterIds.indexOf(externalActiveChapter)
+    : internalActiveChapter;
 
   const scrollToChapter = (chapterId: string) => {
     const element = document.getElementById(chapterId);
@@ -53,9 +62,9 @@ export function Navigation() {
                   onClick={() => scrollToChapter(chapter.id)}
                   className={cn(
                     "technical-label text-[10px] whitespace-nowrap transition-colors flex-shrink-0",
-                    activeChapter === index ? "text-copper" : "text-stone hover:text-parchment"
+                    activeIndex === index ? "text-copper" : "text-stone hover:text-parchment"
                   )}
-                  aria-current={activeChapter === index ? "location" : undefined}
+                  aria-current={activeIndex === index ? "location" : undefined}
                 >
                   {chapter.label}
                 </button>
@@ -86,12 +95,12 @@ export function Navigation() {
             onClick={() => scrollToChapter(chapter.id)}
             className="relative group"
             aria-label={chapter.label}
-            aria-current={activeChapter === index ? "location" : undefined}
+            aria-current={activeIndex === index ? "location" : undefined}
           >
             <div
               className={cn(
                 "w-2 h-2 rounded-full transition-all duration-300",
-                activeChapter === index
+                activeIndex === index
                   ? "bg-copper w-3"
                   : "bg-stone/30 hover:bg-copper/50"
               )}
@@ -99,7 +108,7 @@ export function Navigation() {
             <span
               className={cn(
                 "absolute right-10 top-1/2 -translate-y-1/2 technical-label text-xs whitespace-nowrap opacity-0 invisible transition-all duration-200 group-hover:opacity-100 group-hover:visible",
-                activeChapter === index ? "opacity-100 visible text-copper" : ""
+                activeIndex === index ? "opacity-100 visible text-copper" : ""
               )}
             >
               {chapter.label}

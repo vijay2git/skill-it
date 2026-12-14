@@ -23,6 +23,7 @@ export function Chapter04Transformation({ registerRef }: { registerRef?: (el: HT
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="transformation"
       id="transformation"
       className="relative min-h-screen flex items-center overflow-hidden"
       aria-labelledby="transformation-heading"

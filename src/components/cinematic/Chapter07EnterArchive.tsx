@@ -51,6 +51,7 @@ export function Chapter07EnterArchive({ registerRef }: { registerRef?: (el: HTML
       id="enter-archive"
       className="relative min-h-screen flex items-center justify-center overflow-hidden"
       aria-labelledby="enter-heading"
+      data-chapter-id="enter-archive"
     >
       <div
         className="absolute inset-0"

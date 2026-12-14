@@ -14,6 +14,7 @@ export function Chapter01Archive({ registerRef }: { registerRef?: (el: HTMLEleme
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="archive"
       id="archive"
       className="relative min-h-screen flex items-center justify-center overflow-hidden"
       aria-labelledby="archive-heading"

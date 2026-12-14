@@ -52,6 +52,7 @@ All capabilities traced to source files in \`references/\` directory.
   return (
     <section
       ref={sectionRef}
+      data-chapter-id="result"
       id="result"
       className="relative min-h-screen flex items-center overflow-hidden"
       aria-labelledby="result-heading"
