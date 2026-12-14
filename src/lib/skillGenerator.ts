@@ -13,6 +13,13 @@ export interface GeneratedSkill {
   warnings: string[];
 }
 
+// Escape a string for use as a YAML double-quoted scalar. JSON double-quoted
+// strings are valid YAML double-quoted scalars, so we reuse that escaping and
+// just ensure the result is wrapped in double quotes.
+function yamlString(value: string): string {
+  return JSON.stringify(value);
+}
+
 export interface SkillManifest {
   name: string;
   version: string;
@@ -164,7 +171,26 @@ export function generateSkill(analysis: AnalysisResult, requirements?: string): 
     ? `\n\n## User Requirements (provided, not repository-derived)\n${requirements.trim()}`
     : "";
 
-  const skillMd = `# SKILL: ${skillName}
+  const description = info.description ?? `Agent skill generated from the ${repo.owner}/${repo.repo} repository.`;
+
+  const cleanDescription = description.replace(/\s+/g, " ").trim() || `Agent skill for ${repo.owner}/${repo.repo}`;
+
+  const skillMd = `---
+name: ${yamlString(skillName)}
+description: ${yamlString(cleanDescription)}
+version: 1.0.0
+source:
+  repository: ${yamlString(`${repo.owner}/${repo.repo}`)}
+  branch: ${yamlString(repo.branch)}
+${repo.subdirectory ? `  subdirectory: ${yamlString(repo.subdirectory)}` : ""}
+  analyzedAt: ${new Date().toISOString()}
+capabilities:
+${relevantCapabilities.map((c) => `  - ${yamlString(c.name)}`).join("\n") || "  - none"}
+technologies:
+${techList.map((t) => `  - ${yamlString(t)}`).join("\n") || "  - none"}
+---
+
+# SKILL: ${skillName}
 
 ## Source
 - **Repository**: ${repo.owner}/${repo.repo}
@@ -174,7 +200,7 @@ export function generateSkill(analysis: AnalysisResult, requirements?: string): 
 ${repo.subdirectory ? `- **Analyzed subdirectory**: ${repo.subdirectory}` : ""}${requirementsSection}
 
 ## Description
-${info.description ?? `Agent skill generated from the ${repo.owner}/${repo.repo} repository.`}
+${description}
 
 ## When to activate this skill
 Use this skill when working with the ${repo.owner}/${repo.repo} codebase — for example when adding features, fixing bugs,${hasTests ? " writing or updating tests," : ""} or integrating with ${techList.slice(0, 4).join(", ") || info.language || "the project's" } patterns. Do not use it for unrelated repositories.
@@ -271,6 +297,39 @@ export function validateSkill(skill: GeneratedSkill): ValidationReport {
     name: "SKILL.md present",
     status: skill.skillMd.length > 100 ? "pass" : "fail",
     detail: `${skill.skillMd.length} characters generated`,
+  });
+
+  // Claude Desktop requires SKILL.md to start with --- YAML frontmatter
+  // containing name and description. This is the exact failure rejected
+  // by Claude's skill uploader, so it must be a hard check.
+  const hasFrontmatter =
+    skill.skillMd.startsWith("---") &&
+    /^---\r?\n/.test(skill.skillMd) &&
+    !skill.skillMd.startsWith("﻿");
+  const fmMatch = skill.skillMd.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const fmBlock = fmMatch?.[1] ?? "";
+  const hasFmName = /^name:\s*\S+/m.test(fmBlock);
+  const hasFmDescription = /^description:\s*\S+/m.test(fmBlock);
+  checks.push({
+    name: "YAML frontmatter present",
+    status: hasFrontmatter && fmMatch ? "pass" : "fail",
+    detail: hasFrontmatter
+      ? fmMatch
+        ? "Frontmatter block found at start of SKILL.md"
+        : "Opening --- found but closing --- missing"
+      : "SKILL.md does not start with --- YAML delimiter",
+  });
+  checks.push({
+    name: "Frontmatter name",
+    status: hasFmName ? "pass" : "fail",
+    detail: hasFmName ? "name field present in frontmatter" : "name field missing from frontmatter",
+  });
+  checks.push({
+    name: "Frontmatter description",
+    status: hasFmDescription ? "pass" : "fail",
+    detail: hasFmDescription
+      ? "description field present in frontmatter"
+      : "description field missing from frontmatter",
   });
 
   checks.push({
